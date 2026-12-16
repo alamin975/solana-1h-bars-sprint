@@ -1,15 +1,15 @@
 // Solana 1H bars bot: hello -> batch -> orders, one reply per bar.
 // Strategy: cross-sectional 12h/6h momentum (vol-normalised, EMA-trend aware),
-// top 3 positive-trend symbols, rebalanced every 6 bars, cash when nothing
-// trends up, 4% trailing stop between rebalances. With no warm-up history it
+// top 3 positive-trend symbols, rebalanced every 12 bars, cash when nothing
+// trends up, 5% trailing stop between rebalances. With no warm-up history it
 // starts with a small 30% starter basket so an immediate rally is not missed,
 // then rotates into momentum names once 12 bars of history exist.
 import { BPS, runBars, type BarsState, type OrderInput } from './vendor/makefun-bars.ts';
 
 const TOP_N = 3;
 const LOOKBACK = 12;
-const REBALANCE_EVERY = 6;
-const TRAILING_STOP = 0.04;
+const REBALANCE_EVERY = 12;
+const TRAILING_STOP = 0.05;
 const MAX_SLIPPAGE_BPS = 500;
 const STARTER_FRACTION_BPS = 3000n; // 30% of equity when history is empty
 const STARTER_PREFERENCE = ['SOL', 'WETH', 'JITOSOL', 'RAY'];
@@ -167,7 +167,7 @@ await runBars({
       .filter((x): x is Scored => x !== null)
       .sort((a, b) => b.score - a.score || (a.symbol < b.symbol ? -1 : 1));
     const want = scored
-      .filter((x) => x.score > 0 && x.ret12 > 0 && batch.seq >= (cooldownUntil.get(x.symbol) ?? 0))
+      .filter((x) => x.score > 0.3 && x.ret12 > 0 && batch.seq >= (cooldownUntil.get(x.symbol) ?? 0))
       .slice(0, Math.min(TOP_N, state.hello.caps.max_open_positions))
       .map((x) => x.symbol);
 
